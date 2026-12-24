@@ -3,12 +3,15 @@ import { verifyOperator, verifyToken, verifyVerifiedOperator } from "../../middl
 import {
   addBatch,
   editBatch,
+  getBatches,
   getMyBatches,
   getSingleBatch,
   removeBatch,
 } from "./batch.controller";
 
 const batchRouter = Router();
+
+batchRouter.get("/", getBatches);
 
 batchRouter.get("/operator/mine", verifyToken, verifyOperator, getMyBatches);
 batchRouter.get("/:id", getSingleBatch);

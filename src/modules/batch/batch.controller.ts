@@ -6,10 +6,25 @@ import {
   createBatchSchema,
   deleteBatch,
   getBatchById,
+  listBatches,
   listOperatorBatches,
   updateBatch,
   updateBatchSchema,
 } from "./batch.service";
+
+export const getBatches = asyncHandler(async (req: Request, res: Response) => {
+  const result = await listBatches({
+    search: typeof req.query.search === "string" ? req.query.search : undefined,
+    category: typeof req.query.category === "string" ? req.query.category : undefined,
+    district: typeof req.query.district === "string" ? req.query.district : undefined,
+    status: typeof req.query.status === "string" ? req.query.status : undefined,
+    sort: typeof req.query.sort === "string" ? req.query.sort : undefined,
+    page: Number(req.query.page) || 1,
+    limit: Number(req.query.limit) || 9,
+    onlyAvailable: req.query.available === "true",
+  });
+  res.json({ ok: true, ...result });
+});
 
 export const getSingleBatch = asyncHandler(async (req: Request, res: Response) => {
   const batch = await getBatchById(String(req.params.id));

@@ -4,7 +4,82 @@ import { connectDB } from "../../config/db";
 import { BANGLADESH_DISTRICTS } from "../../constants/districts";
 import { ApiError } from "../../utils/ApiError";
 import { Crop } from "../crop/crop.model";
-import { Batch } from "./batch.model";
+import { BATCH_STATUSES, Batch, type BatchStatus } from "./batch.model";
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export interface ListBatchesParams {
+  search?: string;
+  category?: string;
+  district?: string;
+  status?: string;
+  sort?: string;
+  page?: number;
+  limit?: number;
+  onlyAvailable?: boolean;
+}
+
+/**
+ * Challenges 1 & 3: Server-side search, filter, sort, and pagination via MongoDB.
+ */
+export async function listBatches(params: ListBatchesParams) {
+  await connectDB();
+
+  const query: Record<string, unknown> = {};
+
+  if (params.status && params.status !== "all") {
+    if ((BATCH_STATUSES as readonly string[]).includes(params.status)) {
+      query.status = params.status as BatchStatus;
+    }
+  } else if (!params.status) {
+    query.status = "open";
+  }
+
+  if (params.onlyAvailable) {
+    query.availableKg = { $gt: 0 };
+  }
+
+  if (params.category) {
+    query.category = params.category;
+  }
+
+  if (params.district) {
+    query.district = params.district;
+  }
+
+  if (params.search && params.search.trim()) {
+    const safe = escapeRegex(params.search.trim());
+    query.$or = [
+      { title: { $regex: safe, $options: "i" } },
+      { cropName: { $regex: safe, $options: "i" } },
+    ];
+  }
+
+  let sortBy: Record<string, 1 | -1> = { createdAt: -1 };
+  if (params.sort === "price-asc") sortBy = { pricePerKg: 1 };
+  else if (params.sort === "price-desc") sortBy = { pricePerKg: -1 };
+  else if (params.sort === "harvest-asc") sortBy = { harvestDate: 1 };
+
+  const page = Math.max(1, Number(params.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(params.limit) || 9));
+
+  const [batches, total] = await Promise.all([
+    Batch.find(query)
+      .sort(sortBy)
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Batch.countDocuments(query),
+  ]);
+
+  return {
+    batches,
+    total,
+    page,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
+}
 
 export const createBatchSchema = z.object({
   cropId: z.string().min(1, "Crop is required"),
