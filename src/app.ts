@@ -7,6 +7,7 @@ import type { UserRole } from "./constants/categories";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import userRouter from "./modules/user/user.route";
 import cropRouter from "./modules/crop/crop.route";
+import batchRouter from "./modules/batch/batch.route";
 
 const app = express();
 
@@ -84,6 +85,7 @@ app.post("/api/jwt", async (req: Request, res: Response, next) => {
 
 app.use("/api/users", userRouter);
 app.use("/api/crops", cropRouter);
+app.use("/api/batches", batchRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
