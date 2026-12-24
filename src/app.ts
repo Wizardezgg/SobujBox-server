@@ -5,6 +5,7 @@ import { getAuth, getAuthNodeHandler } from "./lib/auth";
 import { signToken } from "./lib/jwt";
 import type { UserRole } from "./constants/categories";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
+import userRouter from "./modules/user/user.route";
 
 const app = express();
 
@@ -79,6 +80,8 @@ app.post("/api/jwt", async (req: Request, res: Response, next) => {
     next(err);
   }
 });
+
+app.use("/api/users", userRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
