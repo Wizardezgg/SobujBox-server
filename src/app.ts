@@ -1,24 +1,15 @@
 import express, { type Request, type Response } from "express";
 import cors from "cors";
-import dotenv from "dotenv";
-
-dotenv.config();
+import { env } from "./config/env";
+import { getAuthNodeHandler } from "./lib/auth";
+import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 
 const app = express();
-
-const allowedOrigins = (
-  process.env.ALLOWED_ORIGINS ||
-  process.env.CLIENT_URL ||
-  "http://localhost:3000"
-)
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || env.ALLOWED_ORIGINS.includes(origin)) {
         callback(null, true);
       } else {
         callback(new Error(`CORS blocked for origin: ${origin}`));
@@ -29,6 +20,16 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
+// Mount BetterAuth BEFORE express.json() — Express 5 uses app.use prefix matching
+app.use("/api/auth", async (req, res, next) => {
+  try {
+    const handler = await getAuthNodeHandler();
+    await handler(req, res);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Parse JSON and SSLCommerz form-urlencoded POST callbacks
 app.use(express.json());
@@ -49,5 +50,8 @@ app.get("/api/health", (_req: Request, res: Response) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
