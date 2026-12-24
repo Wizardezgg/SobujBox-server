@@ -252,3 +252,72 @@ export async function deleteBatch(id: string, operatorEmail: string) {
   await batch.deleteOne();
   return batch;
 }
+
+export const updateBatchStatusSchema = z.object({
+  status: z.enum(["dispatched", "delivered", "cancelled"]),
+});
+
+const ALLOWED_TRANSITIONS: Record<BatchStatus, BatchStatus[]> = {
+  open: ["dispatched", "cancelled"],
+  dispatched: ["delivered"],
+  delivered: [],
+  cancelled: [],
+};
+
+/**
+ * Enforces the Batch Status Rules state machine and syncs linked orders.
+ */
+export async function updateBatchStatus(
+  id: string,
+  operatorEmail: string,
+  nextStatus: BatchStatus
+) {
+  await connectDB();
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, "Invalid batch ID");
+  }
+
+  const batch = await Batch.findById(id);
+  if (!batch) {
+    throw new ApiError(404, "Batch not found");
+  }
+  if (batch.operatorEmail !== operatorEmail.toLowerCase()) {
+    throw new ApiError(403, "Forbidden: you can only update your own batches");
+  }
+
+  const allowed = ALLOWED_TRANSITIONS[batch.status] || [];
+  if (!allowed.includes(nextStatus)) {
+    throw new ApiError(
+      400,
+      `Invalid status transition: cannot move batch from '${batch.status}' to '${nextStatus}'`
+    );
+  }
+
+  batch.status = nextStatus;
+  await batch.save();
+
+  const ordersCollection = mongoose.connection.collection("orders");
+  let modifiedOrders = 0;
+
+  if (nextStatus === "dispatched") {
+    const res = await ordersCollection.updateMany(
+      { batchId: batch._id, status: "confirmed" },
+      { $set: { status: "dispatched" } }
+    );
+    modifiedOrders = res.modifiedCount;
+  } else if (nextStatus === "delivered") {
+    const res = await ordersCollection.updateMany(
+      { batchId: batch._id, status: "dispatched" },
+      { $set: { status: "delivered" } }
+    );
+    modifiedOrders = res.modifiedCount;
+  } else if (nextStatus === "cancelled") {
+    const res = await ordersCollection.updateMany(
+      { batchId: batch._id, status: "confirmed" },
+      { $set: { status: "cancelled", paymentStatus: "refund_pending" } }
+    );
+    modifiedOrders = res.modifiedCount;
+  }
+
+  return { batch, modifiedOrders };
+}

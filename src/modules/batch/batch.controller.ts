@@ -10,6 +10,8 @@ import {
   listOperatorBatches,
   updateBatch,
   updateBatchSchema,
+  updateBatchStatus,
+  updateBatchStatusSchema,
 } from "./batch.service";
 
 export const getBatches = asyncHandler(async (req: Request, res: Response) => {
@@ -59,4 +61,20 @@ export const removeBatch = asyncHandler(async (req: Request, res: Response) => {
   if (!req.user?.email) throw new ApiError(401, "Unauthorized");
   await deleteBatch(String(req.params.id), req.user.email);
   res.json({ ok: true, message: "Batch deleted" });
+});
+
+export const changeBatchStatus = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.user?.email) throw new ApiError(401, "Unauthorized");
+  const parsed = updateBatchStatusSchema.parse(req.body);
+  const result = await updateBatchStatus(
+    String(req.params.id),
+    req.user.email,
+    parsed.status
+  );
+  res.json({
+    ok: true,
+    message: `Batch marked as ${parsed.status}`,
+    batch: result.batch,
+    modifiedOrders: result.modifiedOrders,
+  });
 });
