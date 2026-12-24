@@ -1,7 +1,9 @@
 import express, { type Request, type Response } from "express";
 import cors from "cors";
 import { env } from "./config/env";
-import { getAuthNodeHandler } from "./lib/auth";
+import { getAuth, getAuthNodeHandler } from "./lib/auth";
+import { signToken } from "./lib/jwt";
+import type { UserRole } from "./constants/categories";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 
 const app = express();
@@ -49,6 +51,33 @@ app.get("/api/health", (_req: Request, res: Response) => {
     status: "healthy",
     timestamp: new Date().toISOString(),
   });
+});
+
+// Exchange active BetterAuth session cookie for a signed JWT (Module 62 / Challenge 2)
+app.post("/api/jwt", async (req: Request, res: Response, next) => {
+  try {
+    const auth = await getAuth();
+    const headers = new Headers();
+    Object.entries(req.headers).forEach(([key, val]) => {
+      if (typeof val === "string") headers.set(key, val);
+    });
+    const session = await auth.api.getSession({ headers });
+    if (!session?.user?.email) {
+      res.status(401).json({ ok: false, message: "No active session found" });
+      return;
+    }
+
+    const role = (session.user.role as UserRole) || "user";
+    const token = signToken({
+      id: session.user.id,
+      email: session.user.email.toLowerCase(),
+      role,
+    });
+
+    res.json({ ok: true, token });
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use(notFoundHandler);
