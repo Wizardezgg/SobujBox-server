@@ -10,6 +10,7 @@ import cropRouter from "./modules/crop/crop.route";
 import batchRouter from "./modules/batch/batch.route";
 import orderRouter from "./modules/order/order.route";
 import paymentRouter from "./modules/payment/payment.route";
+import analyticsRouter from "./modules/analytics/analytics.route";
 
 const app = express();
 
@@ -91,6 +92,7 @@ app.use("/api/batches", batchRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/payment", paymentRouter);
 app.use("/api/payments", paymentRouter);
+app.use("/api", analyticsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
