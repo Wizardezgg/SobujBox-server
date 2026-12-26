@@ -1,25 +1,41 @@
 import mongoose from "mongoose";
 import { connectDB } from "../config/db";
+import { getAuth } from "../lib/auth";
 import { Batch } from "../modules/batch/batch.model";
 import { Crop } from "../modules/crop/crop.model";
 import { Order } from "../modules/order/order.model";
 import { Payment } from "../modules/payment/payment.model";
 import { User } from "../modules/user/user.model";
 
-const SEED_USERS = [
+interface SeedUserInput {
+  name: string;
+  email: string;
+  password: string;
+  role: "user" | "operator" | "admin";
+  phone: string;
+  district: string;
+  address: string;
+  farmName?: string;
+  isVerified: boolean;
+  image: string;
+}
+
+const SEED_USERS: SeedUserInput[] = [
   {
-    name: "Farhana Rahman",
+    name: "Victor Mallick",
     email: "admin@sobujbox.com",
+    password: "Admin123!",
     role: "admin",
     phone: "01711-000101",
     district: "Dhaka",
     address: "House 14, Road 7, Dhanmondi, Dhaka",
     isVerified: true,
-    image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200&q=80",
+    image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80",
   },
   {
     name: "Mizanur Rahman",
-    email: "barind@sobujbox.com",
+    email: "mizanur@sobujbox.com",
+    password: "Mizanur123!",
     role: "operator",
     phone: "01712-456789",
     district: "Rajshahi",
@@ -29,19 +45,21 @@ const SEED_USERS = [
     image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80",
   },
   {
-    name: "Nasrin Akter",
-    email: "dinajpur@sobujbox.com",
+    name: "Karim Hasan",
+    email: "karim@sobujbox.com",
+    password: "Karim123!",
     role: "operator",
     phone: "01819-234567",
     district: "Dinajpur",
     address: "Birol Union, Dinajpur",
     farmName: "Kanthal & Lychee Collective",
     isVerified: true,
-    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&q=80",
+    image: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=200&q=80",
   },
   {
     name: "Kamrul Islam",
-    email: "sundarbans@sobujbox.com",
+    email: "kamrul@sobujbox.com",
+    password: "Kamrul123!",
     role: "operator",
     phone: "01911-889900",
     district: "Satkhira",
@@ -52,7 +70,8 @@ const SEED_USERS = [
   },
   {
     name: "Tanvir Ahmed",
-    email: "buyer@sobujbox.com",
+    email: "tanvir@sobujbox.com",
+    password: "Tanvir123!",
     role: "user",
     phone: "01678-112233",
     district: "Dhaka",
@@ -60,7 +79,18 @@ const SEED_USERS = [
     isVerified: true,
     image: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80",
   },
-] as const;
+  {
+    name: "Sadia Islam",
+    email: "sadia@sobujbox.com",
+    password: "Sadia123!",
+    role: "user",
+    phone: "01755-998877",
+    district: "Dhaka",
+    address: "Sector 7, Uttara, Dhaka",
+    isVerified: true,
+    image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80",
+  },
+];
 
 const SEED_CROPS = [
   {
@@ -121,12 +151,92 @@ const SEED_CROPS = [
   },
 ] as const;
 
+async function ensureBetterAuthUser(u: SeedUserInput) {
+  const existingUser = await User.findOne({ email: u.email });
+  const accountCol = mongoose.connection.collection("account");
+  const hasPasswordAccount = existingUser
+    ? Boolean(
+        await accountCol.findOne({
+          userId: existingUser._id,
+          providerId: "credential",
+        })
+      )
+    : false;
+
+  if (existingUser && !hasPasswordAccount) {
+    await User.deleteOne({ _id: existingUser._id });
+  }
+
+  if (!hasPasswordAccount) {
+    const auth = (await getAuth()) as unknown as {
+      api: {
+        signUpEmail: (args: {
+          body: {
+            name: string;
+            email: string;
+            password: string;
+            phone?: string;
+            district?: string;
+            address?: string;
+            farmName?: string;
+            role?: string;
+          };
+        }) => Promise<unknown>;
+      };
+    };
+
+    await auth.api.signUpEmail({
+      body: {
+        name: u.name,
+        email: u.email,
+        password: u.password,
+        phone: u.phone,
+        district: u.district,
+        address: u.address,
+        farmName: u.farmName || "",
+        role: u.role === "operator" ? "operator" : "user",
+      },
+    });
+  }
+
+  await User.findOneAndUpdate(
+    { email: u.email },
+    {
+      $set: {
+        name: u.name,
+        role: u.role,
+        phone: u.phone,
+        district: u.district,
+        address: u.address,
+        farmName: u.farmName || "",
+        isVerified: u.isVerified,
+        image: u.image,
+      },
+    },
+    { returnDocument: "after" }
+  );
+}
+
 async function runSeed() {
   await connectDB();
   console.log("Connected to MongoDB. Seeding SobujBox data...");
 
+  // Remove legacy placeholder users & their credential records
+  const legacyEmails = [
+    "buyer@sobujbox.com",
+    "barind@sobujbox.com",
+    "dinajpur@sobujbox.com",
+    "sundarbans@sobujbox.com",
+  ];
+  const legacyUsers = await User.find({ email: { $in: legacyEmails } });
+  if (legacyUsers.length > 0) {
+    const ids = legacyUsers.map((u) => u._id);
+    await mongoose.connection.collection("account").deleteMany({ userId: { $in: ids } });
+    await User.deleteMany({ _id: { $in: ids } });
+  }
+
   for (const u of SEED_USERS) {
-    await User.findOneAndUpdate({ email: u.email }, { $setOnInsert: u }, { upsert: true });
+    await ensureBetterAuthUser(u);
   }
 
   const cropMap = new Map<string, mongoose.Types.ObjectId>();
@@ -134,11 +244,12 @@ async function runSeed() {
     const doc = await Crop.findOneAndUpdate(
       { name: c.name },
       { $setOnInsert: { ...c, isActive: true } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     cropMap.set(c.name, doc._id);
   }
 
+  // ALL batches belong strictly to verified operator accounts (no unknown origins).
   const seedBatches = [
     {
       crop: "Himsagar Mango",
@@ -152,7 +263,7 @@ async function runSeed() {
       deliveryCharge: 120,
       status: "open",
       operatorName: "Mizanur Rahman",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
     },
     {
@@ -166,8 +277,8 @@ async function runSeed() {
       minOrderKg: 5,
       deliveryCharge: 100,
       status: "open",
-      operatorName: "Nasrin Akter",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorName: "Karim Hasan",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
     },
     {
@@ -182,7 +293,7 @@ async function runSeed() {
       deliveryCharge: 90,
       status: "open",
       operatorName: "Mizanur Rahman",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
     },
     {
@@ -196,8 +307,8 @@ async function runSeed() {
       minOrderKg: 10,
       deliveryCharge: 110,
       status: "open",
-      operatorName: "Nasrin Akter",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorName: "Karim Hasan",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
     },
     {
@@ -212,7 +323,7 @@ async function runSeed() {
       deliveryCharge: 80,
       status: "open",
       operatorName: "Mizanur Rahman",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
     },
     {
@@ -226,8 +337,8 @@ async function runSeed() {
       minOrderKg: 5,
       deliveryCharge: 120,
       status: "open",
-      operatorName: "Nasrin Akter",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorName: "Karim Hasan",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
     },
     {
@@ -241,8 +352,8 @@ async function runSeed() {
       minOrderKg: 3,
       deliveryCharge: 130,
       status: "open",
-      operatorName: "Nasrin Akter",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorName: "Karim Hasan",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
     },
     {
@@ -257,7 +368,7 @@ async function runSeed() {
       deliveryCharge: 180,
       status: "open",
       operatorName: "Mizanur Rahman",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
     },
     {
@@ -272,7 +383,7 @@ async function runSeed() {
       deliveryCharge: 120,
       status: "open",
       operatorName: "Mizanur Rahman",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
     },
     {
@@ -286,8 +397,8 @@ async function runSeed() {
       minOrderKg: 5,
       deliveryCharge: 100,
       status: "dispatched",
-      operatorName: "Nasrin Akter",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorName: "Karim Hasan",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
     },
     {
@@ -302,7 +413,7 @@ async function runSeed() {
       deliveryCharge: 90,
       status: "delivered",
       operatorName: "Mizanur Rahman",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
     },
     {
@@ -316,8 +427,8 @@ async function runSeed() {
       minOrderKg: 3,
       deliveryCharge: 120,
       status: "cancelled",
-      operatorName: "Nasrin Akter",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorName: "Karim Hasan",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
     },
   ] as const;
@@ -328,7 +439,7 @@ async function runSeed() {
     const doc = await Batch.findOneAndUpdate(
       { title: b.title },
       {
-        $setOnInsert: {
+        $set: {
           cropId: cropMap.get(b.crop),
           cropName: cropMeta.name,
           category: cropMeta.category,
@@ -348,7 +459,7 @@ async function runSeed() {
           farmName: b.farmName,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     batchMap.set(b.title, { _id: doc._id, image: doc.image, cropName: doc.cropName });
   }
@@ -357,8 +468,12 @@ async function runSeed() {
     {
       tranId: "SBX-SEED-1001",
       batchTitle: "Rajshahi Himsagar Mango, Early Orchard Pick",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
+      buyerName: "Tanvir Ahmed",
+      buyerEmail: "tanvir@sobujbox.com",
+      buyerPhone: "01678-112233",
+      deliveryAddress: "Flat 4B, Road 11, Banani",
       quantityKg: 10,
       pricePerKg: 120,
       deliveryCharge: 120,
@@ -371,8 +486,12 @@ async function runSeed() {
     {
       tranId: "SBX-SEED-1002",
       batchTitle: "Sherpur Tulshimala Rice, Festive Batch",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
+      buyerName: "Tanvir Ahmed",
+      buyerEmail: "tanvir@sobujbox.com",
+      buyerPhone: "01678-112233",
+      deliveryAddress: "Flat 4B, Road 11, Banani",
       quantityKg: 15,
       pricePerKg: 135,
       deliveryCharge: 100,
@@ -385,8 +504,12 @@ async function runSeed() {
     {
       tranId: "SBX-SEED-1003",
       batchTitle: "Munshiganj Early Potato, Completed Run",
-      operatorEmail: "barind@sobujbox.com",
+      operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
+      buyerName: "Sadia Islam",
+      buyerEmail: "sadia@sobujbox.com",
+      buyerPhone: "01755-998877",
+      deliveryAddress: "Sector 7, Uttara",
       quantityKg: 20,
       pricePerKg: 42,
       deliveryCharge: 90,
@@ -402,8 +525,12 @@ async function runSeed() {
     {
       tranId: "SBX-SEED-1004",
       batchTitle: "Ishwardi Early Lychee (Storm Cancelled)",
-      operatorEmail: "dinajpur@sobujbox.com",
+      operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
+      buyerName: "Sadia Islam",
+      buyerEmail: "sadia@sobujbox.com",
+      buyerPhone: "01755-998877",
+      deliveryAddress: "Sector 7, Uttara",
       quantityKg: 5,
       pricePerKg: 240,
       deliveryCharge: 120,
@@ -420,7 +547,7 @@ async function runSeed() {
     const orderDoc = await Order.findOneAndUpdate(
       { tranId: o.tranId },
       {
-        $setOnInsert: {
+        $set: {
           batchId: batchMeta._id,
           batchTitle: o.batchTitle,
           cropName: batchMeta.cropName,
@@ -428,10 +555,10 @@ async function runSeed() {
           harvestDate: o.harvestDate,
           operatorEmail: o.operatorEmail,
           farmName: o.farmName,
-          buyerName: "Tanvir Ahmed",
-          buyerEmail: "buyer@sobujbox.com",
-          buyerPhone: "01678-112233",
-          deliveryAddress: "Flat 4B, Road 11, Banani",
+          buyerName: o.buyerName,
+          buyerEmail: o.buyerEmail,
+          buyerPhone: o.buyerPhone,
+          deliveryAddress: o.deliveryAddress,
           deliveryDistrict: "Dhaka",
           quantityKg: o.quantityKg,
           pricePerKg: o.pricePerKg,
@@ -445,29 +572,33 @@ async function runSeed() {
             : {}),
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
-    const existingPay = await Payment.findOne({ tranId: o.tranId });
-    if (!existingPay) {
-      await Payment.create({
-        orderId: orderDoc._id,
-        batchId: batchMeta._id,
-        tranId: o.tranId,
-        valId: `VAL-${o.tranId}`,
-        amount: o.totalAmount,
-        currency: "BDT",
-        status: "VALID",
-        cardType: o.cardType,
-        buyerEmail: "buyer@sobujbox.com",
-        operatorEmail: o.operatorEmail,
-        cropName: batchMeta.cropName,
-      });
-    }
+    await Payment.findOneAndUpdate(
+      { tranId: o.tranId },
+      {
+        $set: {
+          orderId: orderDoc._id,
+          batchId: batchMeta._id,
+          tranId: o.tranId,
+          valId: `VAL-${o.tranId}`,
+          amount: o.totalAmount,
+          currency: "BDT",
+          status: "VALID",
+          cardType: o.cardType,
+          buyerEmail: o.buyerEmail,
+          operatorEmail: o.operatorEmail,
+          cropName: batchMeta.cropName,
+        },
+      },
+      { upsert: true, returnDocument: "after" }
+    );
   }
 
-  console.log("Seed complete: 5 users, 8 crops, 12 batches, 4 orders & payments.");
+  console.log("Seed complete: 6 BetterAuth users (Victor Mallick admin, Mizanur/Karim/Kamrul operators, Tanvir/Sadia buyers), 8 crops, 12 verified-origin batches, 4 orders & payments.");
   await mongoose.disconnect();
+  process.exit(0);
 }
 
 runSeed().catch((err) => {
