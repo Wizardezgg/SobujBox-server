@@ -4,6 +4,21 @@ import type { UserRole } from "../constants/categories";
 import { verifyJwt } from "../lib/jwt";
 import { ApiError } from "../utils/ApiError";
 
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        email: string;
+        role?: UserRole;
+        name?: string;
+        farmName?: string;
+        isVerified?: boolean;
+      };
+    }
+  }
+}
+
 interface DbUserDoc {
   _id: { toString(): string };
   email: string;
