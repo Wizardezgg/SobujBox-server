@@ -1,6 +1,11 @@
 import { getMongoClient } from "../config/db";
 import { env } from "../config/env";
 
+// Native ESM dynamic import wrapper so CommonJS tsc does not downlevel import() to require().
+const esmImport = new Function("specifier", "return import(specifier)") as <T>(
+  specifier: string
+) => Promise<T>;
+
 type BetterAuthInstance = {
   api: {
     getSession: (args: { headers: Headers }) => Promise<{
@@ -23,8 +28,10 @@ export async function getAuth(): Promise<BetterAuthInstance> {
   if (!authPromise) {
     authPromise = (async () => {
       const [{ betterAuth }, { mongodbAdapter }, client] = await Promise.all([
-        import("better-auth"),
-        import("better-auth/adapters/mongodb"),
+        esmImport<typeof import("better-auth")>("better-auth"),
+        esmImport<typeof import("better-auth/adapters/mongodb")>(
+          "better-auth/adapters/mongodb"
+        ),
         getMongoClient(),
       ]);
 
@@ -125,7 +132,7 @@ export async function getAuthNodeHandler() {
   if (!nodeHandlerPromise) {
     nodeHandlerPromise = (async () => {
       const [{ toNodeHandler }, auth] = await Promise.all([
-        import("better-auth/node"),
+        esmImport<typeof import("better-auth/node")>("better-auth/node"),
         getAuth(),
       ]);
       return toNodeHandler(auth as never) as (req: unknown, res: unknown) => Promise<void>;
