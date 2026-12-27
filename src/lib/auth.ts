@@ -6,6 +6,13 @@ const esmImport = new Function("specifier", "return import(specifier)") as <T>(
   specifier: string
 ) => Promise<T>;
 
+// Static hints so Vercel's nft tracer bundles better-auth and its dependencies into /var/task.
+if (process.env.__NEVER_TRACE_RUNTIME__) {
+  void import("better-auth");
+  void import("better-auth/adapters/mongodb");
+  void import("better-auth/node");
+}
+
 type BetterAuthInstance = {
   api: {
     getSession: (args: { headers: Headers }) => Promise<{
