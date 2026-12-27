@@ -69,6 +69,30 @@ const SEED_USERS: SeedUserInput[] = [
     image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80",
   },
   {
+    name: "Farhana Akter",
+    email: "farhana@sobujbox.com",
+    password: "Farhana123!",
+    role: "operator",
+    phone: "01733-445566",
+    district: "Chandpur",
+    address: "Boro Station Ghat, Chandpur",
+    farmName: "Padma Fish & River Hub",
+    isVerified: true,
+    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&q=80",
+  },
+  {
+    name: "Rafiqul Islam",
+    email: "rafiqul@sobujbox.com",
+    password: "Rafiqul123!",
+    role: "operator",
+    phone: "01844-556677",
+    district: "Khagrachhari",
+    address: "Matiranga Road, Khagrachhari",
+    farmName: "Hill Spice & Valley Farm",
+    isVerified: true,
+    image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&q=80",
+  },
+  {
     name: "Tanvir Ahmed",
     email: "tanvir@sobujbox.com",
     password: "Tanvir123!",
@@ -103,7 +127,7 @@ const SEED_CROPS = [
   {
     name: "Dinajpur Lychee",
     category: "Fruit",
-    image: "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=800&q=80",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Lychee_fruits_and_seed.jpg/960px-Lychee_fruits_and_seed.jpg",
     season: "May to June",
     description: "Juicy Bedana and Bombai lychees hand-picked at dawn.",
   },
@@ -117,7 +141,7 @@ const SEED_CROPS = [
   {
     name: "Sundarbans Honey",
     category: "Honey & Dairy",
-    image: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=800&q=80",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Runny_hunny.jpg/960px-Runny_hunny.jpg",
     season: "March to May",
     description: "Raw, unfiltered Khalisha flower honey.",
   },
@@ -129,7 +153,7 @@ const SEED_CROPS = [
     description: "Fresh silver hilsa packed in insulated ice boxes.",
   },
   {
-    name: "Bogura Red Potato",
+    name: "Diamond Potato",
     category: "Vegetable",
     image: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&q=80",
     season: "January to March",
@@ -138,7 +162,7 @@ const SEED_CROPS = [
   {
     name: "Chilli & Turmeric",
     category: "Spice",
-    image: "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=800&q=80",
+    image: "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=800&q=80",
     season: "February to April",
     description: "Sun-dried Khagrachhari turmeric and Bogura red chillies.",
   },
@@ -249,11 +273,11 @@ async function runSeed() {
     cropMap.set(c.name, doc._id);
   }
 
-  // ALL batches belong strictly to verified operator accounts (no unknown origins).
+  // ALL batches belong strictly to verified operator accounts with simple, clear titles.
   const seedBatches = [
     {
       crop: "Himsagar Mango",
-      title: "Rajshahi Himsagar Mango, Early Orchard Pick",
+      title: "Rajshahi Himsagar Mango",
       district: "Rajshahi",
       harvestDate: new Date("2027-06-05"),
       totalKg: 2000,
@@ -268,7 +292,7 @@ async function runSeed() {
     },
     {
       crop: "Chinigura Rice",
-      title: "Dinajpur Aromatic Chinigura Rice, New Harvest",
+      title: "Dinajpur Chinigura Rice",
       district: "Dinajpur",
       harvestDate: new Date("2027-01-22"),
       totalKg: 1500,
@@ -283,7 +307,7 @@ async function runSeed() {
     },
     {
       crop: "Sundarbans Honey",
-      title: "Raw Khalisha Flower Honey, Spring Extraction",
+      title: "Sundarban Raw Honey",
       district: "Satkhira",
       harvestDate: new Date("2027-04-12"),
       totalKg: 300,
@@ -292,13 +316,13 @@ async function runSeed() {
       minOrderKg: 1,
       deliveryCharge: 90,
       status: "open",
-      operatorName: "Mizanur Rahman",
-      operatorEmail: "mizanur@sobujbox.com",
-      farmName: "Barind Mango Growers",
+      operatorName: "Farhana Akter",
+      operatorEmail: "farhana@sobujbox.com",
+      farmName: "Padma Fish & River Hub",
     },
     {
-      crop: "Bogura Red Potato",
-      title: "Bogura Lal Pakri Red Potato, Riverbank Plot",
+      crop: "Diamond Potato",
+      title: "Bogura Red Potato",
       district: "Bogura",
       harvestDate: new Date("2027-02-08"),
       totalKg: 3000,
@@ -313,7 +337,7 @@ async function runSeed() {
     },
     {
       crop: "Chilli & Turmeric",
-      title: "Khagrachhari Hill Turmeric & Dry Chilli Lot",
+      title: "Hill Turmeric & Chilli",
       district: "Khagrachhari",
       harvestDate: new Date("2027-03-18"),
       totalKg: 400,
@@ -322,13 +346,13 @@ async function runSeed() {
       minOrderKg: 2,
       deliveryCharge: 80,
       status: "open",
-      operatorName: "Mizanur Rahman",
-      operatorEmail: "mizanur@sobujbox.com",
-      farmName: "Barind Mango Growers",
+      operatorName: "Rafiqul Islam",
+      operatorEmail: "rafiqul@sobujbox.com",
+      farmName: "Hill Spice & Valley Farm",
     },
     {
       crop: "Srimangal Pineapple",
-      title: "Srimangal Honey Queen Pineapple, Terrace Farm",
+      title: "Srimangal Pineapple",
       district: "Moulvibazar",
       harvestDate: new Date("2027-06-28"),
       totalKg: 1200,
@@ -337,13 +361,13 @@ async function runSeed() {
       minOrderKg: 5,
       deliveryCharge: 120,
       status: "open",
-      operatorName: "Karim Hasan",
-      operatorEmail: "karim@sobujbox.com",
-      farmName: "Kanthal & Lychee Collective",
+      operatorName: "Rafiqul Islam",
+      operatorEmail: "rafiqul@sobujbox.com",
+      farmName: "Hill Spice & Valley Farm",
     },
     {
       crop: "Dinajpur Lychee",
-      title: "Bedana Lychee Reserve Lot (Sold Out)",
+      title: "Dinajpur Bedana Lychee",
       district: "Dinajpur",
       harvestDate: new Date("2027-05-24"),
       totalKg: 600,
@@ -358,7 +382,7 @@ async function runSeed() {
     },
     {
       crop: "Padma Hilsa",
-      title: "Chandpur Padma River Hilsa, Ice-Packed",
+      title: "Chandpur Padma Hilsa",
       district: "Chandpur",
       harvestDate: new Date("2027-09-10"),
       totalKg: 500,
@@ -367,13 +391,13 @@ async function runSeed() {
       minOrderKg: 2,
       deliveryCharge: 180,
       status: "open",
-      operatorName: "Mizanur Rahman",
-      operatorEmail: "mizanur@sobujbox.com",
-      farmName: "Barind Mango Growers",
+      operatorName: "Farhana Akter",
+      operatorEmail: "farhana@sobujbox.com",
+      farmName: "Padma Fish & River Hub",
     },
     {
       crop: "Himsagar Mango",
-      title: "Chapainawabganj Langra Mango, Mid-Season",
+      title: "Chapai Langra Mango",
       district: "Chapainawabganj",
       harvestDate: new Date("2027-06-18"),
       totalKg: 1600,
@@ -388,7 +412,52 @@ async function runSeed() {
     },
     {
       crop: "Chinigura Rice",
-      title: "Sherpur Tulshimala Rice, Festive Batch",
+      title: "Naogaon Miniket Rice",
+      district: "Naogaon",
+      harvestDate: new Date("2027-01-18"),
+      totalKg: 2000,
+      availableKg: 1150,
+      pricePerKg: 78,
+      minOrderKg: 10,
+      deliveryCharge: 100,
+      status: "open",
+      operatorName: "Mizanur Rahman",
+      operatorEmail: "mizanur@sobujbox.com",
+      farmName: "Barind Mango Growers",
+    },
+    {
+      crop: "Srimangal Pineapple",
+      title: "Sylhet Fresh Pineapple",
+      district: "Sylhet",
+      harvestDate: new Date("2027-07-04"),
+      totalKg: 900,
+      availableKg: 540,
+      pricePerKg: 70,
+      minOrderKg: 5,
+      deliveryCharge: 120,
+      status: "open",
+      operatorName: "Rafiqul Islam",
+      operatorEmail: "rafiqul@sobujbox.com",
+      farmName: "Hill Spice & Valley Farm",
+    },
+    {
+      crop: "Padma Hilsa",
+      title: "Chandpur Winter Hilsa",
+      district: "Chandpur",
+      harvestDate: new Date("2027-01-13"),
+      totalKg: 400,
+      availableKg: 210,
+      pricePerKg: 1380,
+      minOrderKg: 2,
+      deliveryCharge: 180,
+      status: "open",
+      operatorName: "Farhana Akter",
+      operatorEmail: "farhana@sobujbox.com",
+      farmName: "Padma Fish & River Hub",
+    },
+    {
+      crop: "Chinigura Rice",
+      title: "Sherpur Tulshimala Rice",
       district: "Sherpur",
       harvestDate: new Date("2026-12-01"),
       totalKg: 900,
@@ -402,8 +471,8 @@ async function runSeed() {
       farmName: "Kanthal & Lychee Collective",
     },
     {
-      crop: "Bogura Red Potato",
-      title: "Munshiganj Early Potato, Completed Run",
+      crop: "Diamond Potato",
+      title: "Munshiganj Diamond Potato",
       district: "Munshiganj",
       harvestDate: new Date("2026-11-15"),
       totalKg: 1000,
@@ -418,7 +487,7 @@ async function runSeed() {
     },
     {
       crop: "Dinajpur Lychee",
-      title: "Ishwardi Early Lychee (Storm Cancelled)",
+      title: "Ishwardi Early Lychee",
       district: "Pabna",
       harvestDate: new Date("2026-11-28"),
       totalKg: 400,
@@ -432,6 +501,10 @@ async function runSeed() {
       farmName: "Kanthal & Lychee Collective",
     },
   ] as const;
+
+  // Remove old long/fancy batch titles not in the new simple list so no duplicates remain.
+  const keepTitles = seedBatches.map((b) => b.title);
+  await Batch.deleteMany({ title: { $nin: keepTitles } });
 
   const batchMap = new Map<string, { _id: mongoose.Types.ObjectId; image: string; cropName: string }>();
   for (const b of seedBatches) {
@@ -466,8 +539,8 @@ async function runSeed() {
 
   const seedOrders = [
     {
-      tranId: "SBX-SEED-1001",
-      batchTitle: "Rajshahi Himsagar Mango, Early Orchard Pick",
+      tranId: "SBX-1796124810234-A4F91C",
+      batchTitle: "Rajshahi Himsagar Mango",
       operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
       buyerName: "Tanvir Ahmed",
@@ -484,8 +557,8 @@ async function runSeed() {
       harvestDate: new Date("2027-06-05"),
     },
     {
-      tranId: "SBX-SEED-1002",
-      batchTitle: "Sherpur Tulshimala Rice, Festive Batch",
+      tranId: "SBX-1796298451720-7B2E6D",
+      batchTitle: "Sherpur Tulshimala Rice",
       operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
       buyerName: "Tanvir Ahmed",
@@ -502,8 +575,8 @@ async function runSeed() {
       harvestDate: new Date("2026-12-01"),
     },
     {
-      tranId: "SBX-SEED-1003",
-      batchTitle: "Munshiganj Early Potato, Completed Run",
+      tranId: "SBX-1796471920518-C93A1E",
+      batchTitle: "Munshiganj Diamond Potato",
       operatorEmail: "mizanur@sobujbox.com",
       farmName: "Barind Mango Growers",
       buyerName: "Sadia Islam",
@@ -523,8 +596,8 @@ async function runSeed() {
       reviewedAt: new Date("2026-11-18"),
     },
     {
-      tranId: "SBX-SEED-1004",
-      batchTitle: "Ishwardi Early Lychee (Storm Cancelled)",
+      tranId: "SBX-1796645389104-5D8F2A",
+      batchTitle: "Ishwardi Early Lychee",
       operatorEmail: "karim@sobujbox.com",
       farmName: "Kanthal & Lychee Collective",
       buyerName: "Sadia Islam",
@@ -596,7 +669,7 @@ async function runSeed() {
     );
   }
 
-  console.log("Seed complete: 6 BetterAuth users (Victor Mallick admin, Mizanur/Karim/Kamrul operators, Tanvir/Sadia buyers), 8 crops, 12 verified-origin batches, 4 orders & payments.");
+  console.log("Seed complete: 8 BetterAuth users (1 admin, 4 verified + 1 pending operators, 2 buyers), 8 crops, 15 batches, 4 orders & payments.");
   await mongoose.disconnect();
   process.exit(0);
 }

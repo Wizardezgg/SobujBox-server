@@ -11,7 +11,7 @@ export async function getOperatorAnalytics(operatorEmail: string) {
   await connectDB();
   const email = operatorEmail.toLowerCase();
 
-  const [batchAgg, revenueAgg] = await Promise.all([
+  const [batchAgg, revenueAgg, revenueByCrop, validPayments] = await Promise.all([
     Batch.aggregate([
       { $match: { operatorEmail: email } },
       {
@@ -36,6 +36,21 @@ export async function getOperatorAnalytics(operatorEmail: string) {
         },
       },
     ]),
+    Payment.aggregate([
+      { $match: { operatorEmail: email, status: "VALID" } },
+      {
+        $group: {
+          _id: { $ifNull: ["$cropName", "Other"] },
+          revenue: { $sum: "$amount" },
+        },
+      },
+      { $sort: { revenue: -1 } },
+      { $project: { _id: 0, cropName: "$_id", revenue: 1 } },
+    ]),
+    Payment.find({ operatorEmail: email, status: "VALID" })
+      .sort({ createdAt: 1 })
+      .select("amount cropName createdAt -_id")
+      .lean(),
   ]);
 
   return {
@@ -43,6 +58,8 @@ export async function getOperatorAnalytics(operatorEmail: string) {
     openBatches: batchAgg[0]?.openBatches ?? 0,
     totalKgSold: batchAgg[0]?.totalKgSold ?? 0,
     totalRevenue: revenueAgg[0]?.totalRevenue ?? 0,
+    revenueByCrop,
+    payments: validPayments,
   };
 }
 

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { connectDB } from "../../config/db";
 import { env } from "../../config/env";
 import { ApiError } from "../../utils/ApiError";
@@ -30,12 +31,17 @@ export async function initSslPaymentForOrder(orderId: string, buyerEmail: string
     );
   }
 
+  // Ensure retries never collide with a previous SSLCommerz session's tran_id.
+  const freshTranId = `SBX-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  order.tranId = freshTranId;
+  await order.save();
+
   const form = new URLSearchParams({
     store_id: env.SSLCOMMERZ_STORE_ID,
     store_passwd: env.SSLCOMMERZ_STORE_PASS,
     total_amount: String(order.totalAmount),
     currency: "BDT",
-    tran_id: order.tranId,
+    tran_id: freshTranId,
     success_url: `${env.SERVER_URL}/api/payment/success`,
     fail_url: `${env.SERVER_URL}/api/payment/fail`,
     cancel_url: `${env.SERVER_URL}/api/payment/cancel`,
@@ -75,7 +81,7 @@ export async function initSslPaymentForOrder(orderId: string, buyerEmail: string
     );
   }
 
-  return { GatewayPageURL: data.GatewayPageURL, tranId: order.tranId, orderId: order._id };
+  return { GatewayPageURL: data.GatewayPageURL, tranId: freshTranId, orderId: order._id };
 }
 
 interface ValidationResponse {

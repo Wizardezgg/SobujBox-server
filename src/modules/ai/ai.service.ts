@@ -14,7 +14,7 @@ export const descriptionPromptSchema = z.object({
   cropName: z.string().min(2, "Crop name is required").max(80),
   district: z.string().min(2, "District is required").max(60),
   farmName: z.string().max(120).optional(),
-  keywords: z.string().max(300).optional(),
+  keywords: z.string().max(600).optional(),
 });
 
 function getGeminiClient() {
@@ -104,7 +104,7 @@ export async function generateBatchDescription(
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
       contents: [
-        `Write a concise, trustworthy 2-3 sentence harvest batch description for SobujBox.`,
+        `Write a clear, natural 2-3 sentence harvest batch description (about 45-55 words) for SobujBox.`,
         `Crop: ${input.cropName}`,
         `District: ${input.district}`,
         input.farmName ? `Farm/Cooperative: ${input.farmName}` : "",
@@ -114,7 +114,7 @@ export async function generateBatchDescription(
         .join("\n"),
       config: {
         systemInstruction:
-          "You help verified Bangladesh farmer cooperatives write clear, honest harvest batch descriptions without hype, false medical claims, or emojis. Mention picking freshness, origin, and safe packing. Return plain text only (max 80 words).",
+          "You help verified Bangladesh farmer cooperatives write clear, honest harvest batch descriptions without hype, false medical claims, or emojis. Mention picking freshness, origin, flavor/quality, and safe packing. Return plain text only (2-3 sentences, 45-55 words).",
       },
     });
 

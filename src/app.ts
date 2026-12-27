@@ -16,20 +16,35 @@ import aiRouter from "./modules/ai/ai.route";
 
 const app = express();
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || env.ALLOWED_ORIGINS.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`CORS blocked for origin: ${origin}`));
-      }
-    },
-    credentials: true,
-    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
-);
+const apiCors = cors({
+  origin(origin, callback) {
+    if (!origin || env.ALLOWED_ORIGINS.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS blocked for origin: ${origin}`));
+    }
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+});
+
+// SSLCommerz form POST callbacks arrive with Origin: "null" or *.sslcommerz.com.
+const SSLCOMMERZ_CALLBACK_PATHS = new Set([
+  "/api/payment/success",
+  "/api/payment/fail",
+  "/api/payment/cancel",
+]);
+
+app.use((req, res, next) => {
+  if (req.method === "POST" && SSLCOMMERZ_CALLBACK_PATHS.has(req.path)) {
+    const origin = req.headers.origin;
+    if (!origin || origin === "null" || origin.endsWith(".sslcommerz.com")) {
+      return next();
+    }
+  }
+  return apiCors(req, res, next);
+});
 
 // Mount BetterAuth BEFORE express.json() — Express 5 uses app.use prefix matching
 app.use("/api/auth", async (req, res, next) => {
