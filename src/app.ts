@@ -2,6 +2,7 @@ import express, { type Request, type Response } from "express";
 import cors from "cors";
 import { env } from "./config/env";
 import { getAuth, getAuthNodeHandler } from "./lib/auth";
+import { getNativeDb } from "./config/db";
 import { signToken } from "./lib/jwt";
 import type { UserRole } from "./constants/categories";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
@@ -76,7 +77,7 @@ app.get("/api/health", (_req: Request, res: Response) => {
   });
 });
 
-// Exchange active BetterAuth session cookie for a signed JWT (Module 62 / Challenge 2)
+// Exchange active BetterAuth session cookie (or direct sessionToken for cross-site browsers) for a signed JWT
 app.post("/api/jwt", async (req: Request, res: Response, next) => {
   try {
     const auth = await getAuth();
@@ -85,19 +86,39 @@ app.post("/api/jwt", async (req: Request, res: Response, next) => {
       if (typeof val === "string") headers.set(key, val);
     });
     const session = await auth.api.getSession({ headers });
-    if (!session?.user?.email) {
-      res.status(401).json({ ok: false, message: "No active session found" });
+    if (session?.user?.email) {
+      const role = (session.user.role as UserRole) || "user";
+      const token = signToken({
+        id: session.user.id,
+        email: session.user.email.toLowerCase(),
+        role,
+      });
+      res.json({ ok: true, token });
       return;
     }
 
-    const role = (session.user.role as UserRole) || "user";
-    const token = signToken({
-      id: session.user.id,
-      email: session.user.email.toLowerCase(),
-      role,
-    });
+    // Fallback for browsers that block cross-site third-party cookies between Vercel domains
+    const rawSessionToken =
+      typeof req.body?.sessionToken === "string" ? req.body.sessionToken.trim() : "";
+    if (rawSessionToken) {
+      const db = await getNativeDb();
+      const sessionDoc = await db.collection("session").findOne({ token: rawSessionToken });
+      if (sessionDoc && new Date(sessionDoc.expiresAt).getTime() > Date.now()) {
+        const userDoc = await db.collection("user").findOne({ _id: sessionDoc.userId });
+        if (userDoc?.email) {
+          const role = (userDoc.role as UserRole) || "user";
+          const token = signToken({
+            id: userDoc._id.toString(),
+            email: String(userDoc.email).toLowerCase(),
+            role,
+          });
+          res.json({ ok: true, token });
+          return;
+        }
+      }
+    }
 
-    res.json({ ok: true, token });
+    res.status(401).json({ ok: false, message: "No active session found" });
   } catch (err) {
     next(err);
   }
